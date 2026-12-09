@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-5 pt-16 pb-44">
         <LogoutButton />
         <header className="mb-8 pt-12 text-center">
-          <SectionTitle username={user.username} />
+          <SectionTitle username={user.name} />
         </header>
         {children}
       </div>
