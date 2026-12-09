@@ -1,3 +1,5 @@
+import { connections,connectionError } from "./school-connections";
+import { readSchool } from "./school-api";
 import { courseGroup, courseIdForName, courseKeyFromTitle, coursesFromNames, type SchoolCourse } from "./courses";
 import { educamosLogin, hasEducamosLogin } from "./credentials";
 import { dropOldUntracked, findUserById, insertTask, listTasks, openEducamosLogin, saveCourseDiscovery, saveTeamsConnection, setSyncResult, tagTaskCourse, type User } from "./db";
@@ -6,7 +8,7 @@ import { fetchClassroomTasks } from "./classroom";
 import { fetchTeamsTasks, loginTeams } from "./teams";
 import { localDateString, zonedTimeToUtc } from "./time";
 
-export async function syncUser(userId: string): Promise<{ ok: boolean; error?: string; count?: number }> {
+async function syncLegacy(userId: string): Promise<{ ok: boolean; error?: string; count?: number }> {
   const user = findUserById(userId);
   if (!user) return { ok: false, error: "No encontré tu cuenta." };
   if (user.platform === "teams") return syncTeams(user);
@@ -218,4 +220,29 @@ async function syncClassroom(user: User): Promise<{ ok: boolean; error?: string;
   dropOldUntracked(user.id, zonedTimeToUtc(today, "00:00:00", user.timezone).toISOString());
   setSyncResult(user.id, null);
   return { ok: true, count: result.tasks.length };
+}
+
+const running=new Map<string,Promise<{ok:boolean;error?:string;count?:number}>>();
+export function syncUser(userId:string){
+ const existing=running.get(userId);if(existing)return existing;
+ const job=syncAll(userId).finally(()=>running.delete(userId));running.set(userId,job);return job;
+}
+async function syncAll(userId:string):Promise<{ok:boolean;error?:string;count?:number}>{
+ const user=findUserById(userId);if(!user||user.isDemo)return{ok:false,error:"No hay una cuenta escolar conectada."};
+ const linked=connections(userId),failures:string[]=[],combined=new Map(user.courseOptions.map(c=>[c.id,c]));
+ let count=0,success=0;
+ if(user.educamosPasswordEnc&&user.educamosUsernameEnc){
+ try{const r=await syncLegacy(userId);count+=r.count??0;if(r.ok)success++;else failures.push(r.error||"No pude actualizar la cuenta original.");for(const c of findUserById(userId)?.courseOptions??[])combined.set(c.id,c);}catch{failures.push("No pude actualizar la cuenta original.");}
+ }
+ for(const c of linked){
+ try{
+ const r=await readSchool(c);
+ for(const t of r.tasks)insertTask({id:crypto.randomUUID(),userId,externalId:t.externalId,subject:t.subject,title:t.title,description:t.description,dueAt:t.dueAt,status:t.status,source:c.provider==="google"?"classroom":"teams",educamosUrl:t.url,needsFile:false,reading:false,courseKey:t.courseKey,createdAt:new Date().toISOString()});
+ for(const course of r.courses)combined.set(course.id,course);count+=r.tasks.length;success++;connectionError(c.id,null);
+ }catch(e){const msg=e instanceof Error&&(/^(El colegio|La cuenta necesita)/.test(e.message))?e.message:"No pude actualizar esta cuenta.";connectionError(c.id,msg);failures.push((c.provider==="google"?"Classroom":"Teams")+": "+msg);}
+ }
+ if(!linked.length&&!user.educamosPasswordEnc)return{ok:true,count:0};
+ if(success){saveCourseDiscovery(userId,[...combined.values()]);if(user.courseChoice?.length){const known=new Set(user.courseOptions.map(x=>x.id));const {setCourseChoice}=await import("./db");setCourseChoice(userId,[...user.courseChoice,...[...combined.keys()].filter(k=>!known.has(k))]);}}
+ const error=failures.join(" · ")||null;setSyncResult(userId,error);
+ return success?{ok:true,count,...(error?{error}:{})}:{ok:false,error:error||"No pude actualizar.",count};
 }
