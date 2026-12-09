@@ -57,7 +57,7 @@ export async function runReminders(now = new Date()): Promise<void> {
     if (hour < 8 || hour > 21) continue;
 
     const lastSync = listed.lastSyncAt ? new Date(listed.lastSyncAt).getTime() : 0;
-    if (listed.platform !== "classroom" && now.getTime() - lastSync > SYNC_EVERY_MS) {
+    if (now.getTime() - lastSync > SYNC_EVERY_MS) {
       await syncUser(listed.id).catch(() => null);
     }
     const user = findUserById(listed.id) ?? listed;
