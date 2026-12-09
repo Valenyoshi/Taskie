@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "async_hooks";
-import { educamosLogin } from "./credentials";
+import { openEducamosLogin } from "./db";
+import { connections } from "./school-connections";
 import type { User } from "./db";
 
 type Shield = { secrets: string[]; names: string[] };
@@ -70,8 +71,10 @@ export function assertSafeEndpoint(raw: string): URL {
  * escudo, para poder buscarlas y tacharlas en todo lo que salga hacia el modelo.
  */
 export function withAiShield<T>(user: User, fn: () => Promise<T>): Promise<T> {
-  const login = educamosLogin(user);
-  const secrets = [login?.password, login?.username]
+  let login: ReturnType<typeof openEducamosLogin> = null;
+  try { login = openEducamosLogin(user); } catch {}
+  const labels = connections(user.id).map(c=>c.label);
+  const secrets = [login?.password, login?.username, ...labels]
     .filter((value): value is string => typeof value === "string" && value.trim().length >= 4)
     .sort((a, b) => b.length - a.length);
   const names = [user.name, user.username]
