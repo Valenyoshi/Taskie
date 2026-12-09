@@ -1,0 +1,67 @@
+name: Taskie temporary OAuth beta
+on:
+  push:
+    branches: ["taskie/oauth-multi-account"]
+    paths: [".github/workflows/taskie-beta-preview.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: taskie-oauth-beta-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
+      - name: Start temporary preview
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          MICROSOFT_CLIENT_ID: ${{ secrets.MICROSOFT_CLIENT_ID }}
+          MICROSOFT_CLIENT_SECRET: ${{ secrets.MICROSOFT_CLIENT_SECRET }}
+          TASKIE_SECURE_COOKIES: '1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .preview
+          curl -fsSL --retry 3 https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o .preview/cloudflared
+          chmod +x .preview/cloudflared
+          .preview/cloudflared tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:43123 > .preview/tunnel.log 2>&1 &
+          tunnel=$!
+          trap 'kill "$tunnel" "${server:-}" 2>/dev/null || true' EXIT
+          preview_url=""
+          for i in $(seq 1 60); do
+            preview_url=$(grep -oE 'https://[a-z0-9-]+[.]trycloudflare[.]com' .preview/tunnel.log | head -n 1 || true)
+            if [ -n "$preview_url" ]; then break; fi
+            sleep 1
+          done
+          test -n "$preview_url"
+          export TASKIE_PUBLIC_URL="$preview_url"
+          npm run start -- -p 43123 -H 127.0.0.1 > .preview/server.log 2>&1 &
+          server=$!
+          ready=0
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:43123/entrar -o /dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          {
+            echo "## Vista previa de Taskie"
+            echo "$preview_url/entrar"
+            echo "Datos temporales; usar solo cuentas de prueba autorizadas."
+            echo "Google callback: $preview_url/api/auth/school/google/callback"
+            echo "Microsoft callback: $preview_url/api/auth/school/microsoft/callback"
+            if [ -n "$GOOGLE_CLIENT_ID" ] && [ -n "$GOOGLE_CLIENT_SECRET" ]; then echo "Credenciales Google presentes"; else echo "Google OAuth sin configurar"; fi
+            if [ -n "$MICROSOFT_CLIENT_ID" ] && [ -n "$MICROSOFT_CLIENT_SECRET" ]; then echo "Credenciales Microsoft presentes"; else echo "Microsoft OAuth sin configurar"; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Preview: $preview_url/entrar"
+          for i in $(seq 1 25); do kill -0 "$server" "$tunnel"; sleep 60; done
