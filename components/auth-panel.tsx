@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { SchoolButtons } from "./school-buttons";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function AuthPanel() {
+export function AuthPanel({google,microsoft,notice}:{google:boolean;microsoft:boolean;notice:string|null}) {
   const router = useRouter();
   const [mode, setMode] = useState<"entrar" | "crear">("crear");
-  const [school, setSchool] = useState<"educamos" | "teams" | "classroom" | null>(null);
+  const [school, setSchool] = useState<"educamos" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [syncNote, setSyncNote] = useState<string | null>(null);
@@ -74,65 +75,20 @@ export function AuthPanel() {
           Ya tengo cuenta
         </button>
       </div>
+      <div className="mt-4"><SchoolButtons google={google} microsoft={microsoft}/></div>
+      {notice?<p role="status" className="mt-2 text-sm">{notice}</p>:null}
       <form className="mt-5 flex flex-col gap-3" onSubmit={onSubmit}>
         {mode === "crear" ? (
           <>
             <Field label="Tu nombre" name="name" placeholder="Cómo querés que te llamemos" autoComplete="name" />
             <Field label="Usuario de acceso" name="username" placeholder="Ej. valen.23" autoComplete="username" />
             <Field label="Contraseña de Taskie" name="password" type="password" autoComplete="new-password" />
-            <div className="grid grid-cols-3 gap-2 pt-2">
-              <button
-                type="button"
-                aria-label="Educamos y Moodle"
-                aria-pressed={school === "educamos"}
-                className={`flex h-20 items-center justify-center rounded-xl px-3 ${school === "educamos" ? "bg-muted ring-2 ring-primary" : "bg-muted/50"}`}
-                onClick={() => setSchool("educamos")}
-              >
-                <EducamosLogo />
-              </button>
-              <button
-                type="button"
-                aria-label="Microsoft Teams"
-                aria-pressed={school === "teams"}
-                className={`flex h-20 items-center justify-center rounded-xl px-3 ${school === "teams" ? "bg-muted ring-2 ring-primary" : "bg-muted/50"}`}
-                onClick={() => setSchool("teams")}
-              >
-                <TeamsLogo />
-              </button>
-              <button
-                type="button"
-                aria-label="Google Classroom"
-                aria-pressed={school === "classroom"}
-                className={`flex h-20 items-center justify-center rounded-xl px-3 ${school === "classroom" ? "bg-muted ring-2 ring-primary" : "bg-muted/50"}`}
-                onClick={() => setSchool("classroom")}
-              >
-                <ClassroomLogo />
-              </button>
-            </div>
-            {school ? <input type="hidden" name="platform" value={school} /> : null}
-            {school === "educamos" ? (
-              <>
-                <Field label="Dirección del colegio" name="educamosUrl" placeholder="https://tucolegio.educamos.com" />
-                <Field label="Usuario de Educamos" name="educamosUsername" autoComplete="off" />
-                <Field label="Contraseña de Educamos" name="educamosPassword" type="password" autoComplete="off" />
-              </>
-            ) : school === "teams" ? (
-              <>
-                <Field label="Usuario de Teams" name="teamsUsername" placeholder="alumno@colegio.edu" autoComplete="off" />
-                <Field label="Contraseña de Teams" name="teamsPassword" type="password" autoComplete="off" />
-                <p className="text-xs text-muted-foreground">
-                  Es el usuario y la contraseña de Microsoft del colegio. Taskie los usa solo para entrar a Teams y traer las tareas.
-                </p>
-              </>
-            ) : school === "classroom" ? (
-              <>
-                <Field label="Correo de Google" name="classroomUsername" placeholder="alumno@colegio.edu" autoComplete="off" />
-                <Field label="Contraseña de Google" name="classroomPassword" type="password" autoComplete="off" />
-                <p className="text-xs text-muted-foreground">
-                  Es el correo y la contraseña de Google del colegio. Taskie los usa solo para entrar a Classroom y traer las tareas.
-                </p>
-              </>
-            ) : null}
+            <button type="button" aria-pressed={school==="educamos"} onClick={()=>setSchool(school==="educamos"?null:"educamos")} className="flex items-center gap-2 rounded-xl bg-muted px-3 py-2 text-sm"><EducamosLogo/>{school==="educamos"?"Quitar Educamos":"Conectar Educamos (opcional)"}</button>
+            {school?<><input type="hidden" name="platform" value={school}/>
+              <Field label="Dirección del colegio" name="educamosUrl" placeholder="https://tucolegio.educamos.com"/>
+              <Field label="Usuario de Educamos" name="educamosUsername" autoComplete="off"/>
+              <Field label="Contraseña de Educamos" name="educamosPassword" type="password" autoComplete="off"/>
+            </>:null}
           </>
         ) : (
           <>
@@ -142,7 +98,7 @@ export function AuthPanel() {
         )}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
         {syncNote ? <p className="text-sm">{syncNote}</p> : null}
-        <Button className="h-11" type="submit" disabled={busy || (mode === "crear" && !school)}>
+        <Button className="h-11" type="submit" disabled={busy}>
           {mode === "crear" ? "Crear cuenta" : "Entrar"}
         </Button>
       </form>
@@ -156,14 +112,6 @@ export function AuthPanel() {
 
 function EducamosLogo() {
   return <img src="/educamos.png" alt="" className="size-12" />;
-}
-
-function TeamsLogo() {
-  return <img src="/teams.svg" alt="" className="size-12" />;
-}
-
-function ClassroomLogo() {
-  return <img src="/classroom.svg" alt="" className="size-12 object-contain" />;
 }
 
 function Field({
