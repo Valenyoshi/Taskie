@@ -1,9 +1,12 @@
+import {oauthConfig} from "@/lib/school-oauth";
+import {schoolMessage} from "@/lib/school-message";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AuthPanel } from "@/components/auth-panel";
 import { getCurrentUser } from "@/lib/session";
 
-export default async function EntrarPage() {
+export default async function EntrarPage({searchParams}:{searchParams:Promise<{school?:string}>}) {
+  const notice=schoolMessage((await searchParams).school);
   const user = await getCurrentUser();
   if (user) redirect("/inicio");
 
@@ -19,7 +22,7 @@ export default async function EntrarPage() {
             Ver la presentación
           </Link>
         </section>
-        <AuthPanel />
+        <AuthPanel google={Boolean(oauthConfig("google"))} microsoft={Boolean(oauthConfig("microsoft"))} notice={notice}/>
       </div>
     </main>
   );
