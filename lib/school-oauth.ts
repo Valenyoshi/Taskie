@@ -3,8 +3,8 @@ import type { Provider } from "./school-connections";
 export function isProvider(s:string):s is Provider{return s==="google"||s==="microsoft";}
 export function oauthConfig(provider:Provider){
  const g=provider==="google";
- const id=g?process.env.GOOGLE_OAUTH_CLIENT_ID:process.env.MICROSOFT_OAUTH_CLIENT_ID;
- const secret=g?process.env.GOOGLE_OAUTH_CLIENT_SECRET:process.env.MICROSOFT_OAUTH_CLIENT_SECRET;
+ const id=g?(process.env.GOOGLE_OAUTH_CLIENT_ID||process.env.GOOGLE_CLIENT_ID):(process.env.MICROSOFT_OAUTH_CLIENT_ID||process.env.MICROSOFT_CLIENT_ID);
+ const secret=g?(process.env.GOOGLE_OAUTH_CLIENT_SECRET||process.env.GOOGLE_CLIENT_SECRET):(process.env.MICROSOFT_OAUTH_CLIENT_SECRET||process.env.MICROSOFT_CLIENT_SECRET);
  const origin=process.env.TASKIE_PUBLIC_URL;
  if(!id||!secret||!origin)return null;
  const u=new URL(origin);
