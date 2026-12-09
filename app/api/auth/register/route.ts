@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     return json({ error: "Completá la URL del colegio, el usuario y la contraseña de Educamos." }, 400);
   }
   const schoolUrl = platform === "educamos" ? schoolBase(educamosUrl) : null;
-  if (platform === "educamos" && !schoolUrl) {
+  if (platform === "educamos" && (!schoolUrl || !new URL(schoolUrl).hostname.endsWith(".educamos.com"))) {
     return json({ error: "No reconocí ese enlace. Pegá cualquier página de Educamos de tu colegio, por ejemplo https://tucolegio.educamos.com." }, 400);
   }
   if (findUserByUsername(username)) return json({ error: "Ese usuario ya está elegido. Tu nombre puede repetirse." }, 400);
