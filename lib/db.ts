@@ -1185,3 +1185,9 @@ export function deleteApunte(userId: string, id: string): boolean {
   const result = getDb().prepare("DELETE FROM apuntes WHERE user_id = ? AND id = ?").run(userId, id);
   return result.changes === 1;
 }
+
+export function connectEducamos(userId:string,url:string,username:string,password:string):boolean{
+ const key=userKey(userId);
+ const sealed=withUserKey(userId,key,box=>({username:box.seal(EDUCAMOS_USER_FIELD,username),password:box.seal(EDUCAMOS_PASSWORD_FIELD,password)}));
+ return getDb().prepare("UPDATE users SET platform='educamos',educamos_url=?,educamos_username=?,educamos_password_enc=?,educamos_user_index=?,lms_url=NULL WHERE id=? AND educamos_password_enc IS NULL AND is_demo=0").run(url,sealed.username,sealed.password,educamosIndex(username),userId).changes===1;
+}
