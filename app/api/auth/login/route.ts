@@ -20,7 +20,6 @@ function matchesLogin(user: User, login: string, index: string): boolean {
   const clean = normalizeLogin(login);
   return (
     safeEqual(normalizeLogin(user.username), clean) ||
-    safeEqual(normalizeLogin(user.name), clean) ||
     (user.educamosUserIndex !== null && safeEqual(user.educamosUserIndex, index))
   );
 }
