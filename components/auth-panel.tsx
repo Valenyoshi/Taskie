@@ -78,6 +78,7 @@ export function AuthPanel() {
         {mode === "crear" ? (
           <>
             <Field label="Tu nombre" name="name" placeholder="Cómo querés que te llamemos" autoComplete="name" />
+            <Field label="Usuario de acceso" name="username" placeholder="Ej. valen.23" autoComplete="username" />
             <Field label="Contraseña de Taskie" name="password" type="password" autoComplete="new-password" />
             <div className="grid grid-cols-3 gap-2 pt-2">
               <button
@@ -135,7 +136,7 @@ export function AuthPanel() {
           </>
         ) : (
           <>
-            <Field label="Nombre" name="username" autoComplete="username" />
+            <Field label="Usuario" name="username" autoComplete="username" />
             <Field label="Contraseña" name="password" type="password" autoComplete="current-password" />
           </>
         )}
