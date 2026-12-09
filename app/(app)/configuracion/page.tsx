@@ -1,3 +1,4 @@
+import {EducamosConnect} from "@/components/educamos-connect";
 import {SchoolButtons} from "@/components/school-buttons";
 import {connections} from "@/lib/school-connections";
 import {oauthConfig} from "@/lib/school-oauth";
@@ -21,6 +22,7 @@ export default async function ConfiguracionPage({searchParams}:{searchParams:Pro
         {session.educamosPasswordEnc?<p className="text-sm">Conexión original: {session.platform==="educamos"?"Educamos y Moodle":session.platform==="teams"?"Teams":"Classroom"}</p>:null}
         {connections(session.id).map(c=><div key={c.id} className="rounded-xl bg-muted p-2 text-sm"><p className="font-semibold">{c.provider==="google"?"Classroom":"Teams"} · {c.label}</p>{c.last_error?<p className="text-destructive">{c.last_error}</p>:null}</div>)}
         <SchoolButtons link google={Boolean(oauthConfig("google"))} microsoft={Boolean(oauthConfig("microsoft"))}/>
+        {!session.educamosPasswordEnc?<EducamosConnect/>:null}
         </>}
         {session.lastSyncAt?<p className="text-xs text-muted-foreground">Último intento de actualización: {new Date(session.lastSyncAt).toLocaleString("es",{timeZone:session.timezone})}</p>:null}
       </section>
